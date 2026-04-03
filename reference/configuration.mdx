@@ -1,0 +1,77 @@
+---
+title: "Configuration"
+description: "Configure the Impressionist ORM backend using the initializer file."
+---
+
+Impressionist is configured through an initializer file at `config/initializers/impression.rb`. The only setting currently exposed is the ORM backend.
+
+## Generating the initializer
+
+The Impressionist generator creates this file for you. For the default ActiveRecord setup, run:
+
+```bash
+rails g impressionist
+```
+
+For Mongoid, pass the `--orm` flag:
+
+```bash
+rails g impressionist --orm mongoid
+```
+
+The generator writes `config/initializers/impression.rb` with the correct ORM set.
+
+## Initializer template
+
+The generator produces `config/initializers/impression.rb` with the setup block commented out. Uncomment and set the ORM you need:
+
+```ruby config/initializers/impression.rb
+# Use this hook to configure impressionist parameters
+# Impressionist.setup do |config|
+#   # Define ORM. Could be :active_record (default), :mongo_mapper or :mongoid
+#   # config.orm = :active_record
+# end
+```
+
+When using a non-default ORM (Mongoid or MongoMapper), the generator also appends a direct assignment line at the bottom of the file:
+
+```ruby config/initializers/impression.rb
+Impressionist.orm = :mongoid
+```
+
+You can use either the `Impressionist.setup` block or the direct assignment — both set the same underlying `mattr_accessor`:
+
+```ruby config/initializers/impression.rb
+# Option 1: setup block
+Impressionist.setup do |config|
+  config.orm = :mongoid
+end
+
+# Option 2: direct assignment (equivalent)
+Impressionist.orm = :mongoid
+```
+
+## Options
+
+<ParamField path="orm" type="symbol" default=":active_record">
+  Sets the ORM backend Impressionist uses for the `Impression` model and the `impressionable` concern.
+
+  | Value | Description |
+  |---|---|
+  | `:active_record` | Use ActiveRecord (default). Requires the `impressions` table created by the migration. |
+  | `:mongoid` | Use Mongoid. Run `rails g impressionist --orm mongoid` to generate the correct initializer. |
+  | `:mongo_mapper` | Use MongoMapper. Run `rails g impressionist --orm mongo_mapper` to generate the correct initializer. |
+</ParamField>
+
+## Mongoid example
+
+```ruby config/initializers/impression.rb
+Impressionist.setup do |config|
+  # Define ORM. Could be :active_record (default), :mongo_mapper or :mongoid
+  config.orm = :mongoid
+end
+```
+
+<Note>
+When switching to Mongoid or MongoMapper, you do not run `rake db:migrate`. The `Impression` document is stored in your MongoDB database automatically once the ORM is set.
+</Note>

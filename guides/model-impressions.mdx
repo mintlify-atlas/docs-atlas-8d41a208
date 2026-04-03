@@ -1,0 +1,89 @@
+---
+title: "Model impressions"
+description: "Attach impressions to ActiveRecord model instances and query impression counts with flexible filters."
+---
+
+Calling `is_impressionable` in a model sets up a polymorphic `has_many :impressions` association and unlocks the `impressionist_count` method for querying impression data.
+
+## Add `is_impressionable` to a model
+
+```ruby
+class Widget < ActiveRecord::Base
+  is_impressionable
+end
+```
+
+After this, every `Widget` instance has an `impressions` association and can call `impressionist_count`.
+
+## Count impressions
+
+`impressionist_count` returns a de-duplicated impression count grouped by `request_hash` by default. Multiple impressions logged within a single HTTP request count as one.
+
+```ruby
+@widget.impressionist_count
+```
+
+### Filter by date range
+
+Provide `:start_date`, `:end_date`, or both. Dates are strings in `"YYYY-MM-DD"` format. Omitting `:end_date` defaults the range end to now.
+
+```ruby
+@widget.impressionist_count(:start_date => "2011-01-01", :end_date => "2011-01-05")
+@widget.impressionist_count(:start_date => "2011-01-01")
+```
+
+### Filter by uniqueness
+
+Use `:filter` to control what counts as a unique impression:
+
+<ParamField path="filter" type="symbol">
+  Uniqueness strategy applied when counting impressions.
+
+  | Value | Behavior |
+  |---|---|
+  | `:ip_address` | Count each unique IP address once |
+  | `:session_hash` | Count each unique session once |
+  | `:request_hash` | Count each unique request once (default grouping) |
+  | `:params` | Count each unique set of request params once |
+  | `:all` | Count every impression row, no de-duplication |
+</ParamField>
+
+```ruby
+# Unique by IP address
+@widget.impressionist_count(:filter => :ip_address)
+
+# Unique by session
+@widget.impressionist_count(:filter => :session_hash)
+
+# Unique by request hash
+@widget.impressionist_count(:filter => :request_hash)
+
+# Unique by params
+@widget.impressionist_count(:filter => :params)
+
+# Total — no de-duplication
+@widget.impressionist_count(:filter => :all)
+```
+
+### Filter by message
+
+Count only impressions that match a specific message string. Combine with `:filter` as needed:
+
+```ruby
+@widget.impressionist_count(:message => "pageview", :filter => :all)
+```
+
+## friendly_id compatibility
+
+If you use the [friendly_id](https://github.com/norman/friendly_id) gem, `params[:id]` contains a URL slug (a string) rather than an integer. Because `impressionable_id` is an integer column, Impressionist cannot resolve the record automatically from params.
+
+<Note>
+When using `friendly_id`, always log impressions explicitly with `impressionist(@widget)` inside your controller action instead of relying on the automatic controller-level logging.
+</Note>
+
+```ruby
+def show
+  @widget = Widget.friendly.find(params[:id])
+  impressionist(@widget)
+end
+```

@@ -1,0 +1,118 @@
+---
+title: "impressionist_count"
+description: "Query the impression count for a model instance with optional date range, uniqueness, and message filters."
+---
+
+`impressionist_count` is an instance method available on any model that calls `is_impressionable`. It queries the `impressions` association with optional filters and returns an integer.
+
+```ruby
+@widget.impressionist_count
+```
+
+By default (no arguments), it counts impressions grouped by `request_hash` and returns the number of distinct requests. Multiple impression rows that share the same `request_hash` (logged in a single HTTP request) are counted as one.
+
+## Options
+
+<ParamField path="filter" type="string | symbol">
+  Controls what constitutes a unique impression when counting. When omitted, the method defaults to `:request_hash`.
+
+  | Value | Behavior |
+  |---|---|
+  | `:request_hash` | Count distinct HTTP requests (default) |
+  | `:ip_address` | Count distinct IP addresses |
+  | `:session_hash` | Count distinct sessions |
+  | `:params` | Count distinct parameter combinations |
+  | `:all` | Count every impression row with no de-duplication |
+</ParamField>
+
+<ParamField path="start_date" type="string">
+  Return only impressions created on or after this date. Format: `"YYYY-MM-DD"`. When omitted, no lower date bound is applied and all impressions up to `end_date` are included.
+</ParamField>
+
+<ParamField path="end_date" type="string">
+  Return only impressions created on or before this date. Format: `"YYYY-MM-DD"`. Defaults to the current time (`Time.now`) when `start_date` is provided but `end_date` is omitted.
+</ParamField>
+
+<ParamField path="message" type="string">
+  Return only impressions whose `message` column matches this string exactly. Can be combined with any other option.
+</ParamField>
+
+## Default count vs. `:filter => :all`
+
+The default behavior groups by `request_hash` before counting, so impressions logged multiple times in one request are deduplicated:
+
+```ruby
+# Groups by request_hash — multiple impressions in one request count as one
+@widget.impressionist_count
+```
+
+Passing `:filter => :all` disables deduplication entirely and counts every row in the `impressions` table for this model instance:
+
+```ruby
+# Counts every impression row — may return more than the number of HTTP requests
+@widget.impressionist_count(:filter => :all)
+```
+
+Use `:filter => :all` when you want a true raw total, for example when combining it with a `:message` filter to tally tagged events.
+
+## Examples
+
+### No filter (default)
+
+Groups impressions by `request_hash`. The most common starting point.
+
+```ruby
+@widget.impressionist_count
+```
+
+### Date range
+
+Filter by `created_at`. Provide only `:start_date` to count from that date through now.
+
+```ruby
+# Between two dates
+@widget.impressionist_count(:start_date => "2011-01-01", :end_date => "2011-01-05")
+
+# From a start date through now
+@widget.impressionist_count(:start_date => "2011-01-01")
+```
+
+### Unique by IP address
+
+Count one impression per unique IP address. Visitors behind the same NAT will be counted once.
+
+```ruby
+@widget.impressionist_count(:filter => :ip_address)
+```
+
+### Unique by params
+
+Count one impression per unique combination of request parameters.
+
+```ruby
+@widget.impressionist_count(:filter => :params)
+```
+
+### Unique by session
+
+Count one impression per unique Rails session. More fine-grained than IP-based counting on shared networks, but users who clear their session data may be counted again.
+
+```ruby
+@widget.impressionist_count(:filter => :session_hash)
+```
+
+### Total (no deduplication)
+
+Count every impression row. Use this when you want the raw total regardless of how many times the same user or request appeared.
+
+```ruby
+@widget.impressionist_count(:filter => :all)
+```
+
+### Filter by message
+
+Count only impressions with a specific message. Combine with `:filter => :all` to get the raw total for that message.
+
+```ruby
+@widget.impressionist_count(:message => "pageview", :filter => :all)
+```

@@ -1,0 +1,88 @@
+---
+title: "Installation"
+description: "Add Impressionist to your Rails application, generate the impressions table, and run the migration."
+---
+
+<Note>
+  If you are on Rails 5 or below, use version `~> 1.6.1`. Rails 6 and above can use the latest release.
+</Note>
+
+<Steps>
+  <Step title="Add the gem to your Gemfile">
+    Add Impressionist to your `Gemfile`. Choose the version that matches your Rails version.
+
+    <CodeGroup>
+
+    ```ruby Rails 6+
+    gem 'impressionist'
+    ```
+
+    ```ruby Rails 5
+    gem 'impressionist', '~>1.6.1'
+    ```
+
+    </CodeGroup>
+  </Step>
+
+  <Step title="Install with Bundler">
+    ```bash
+    bundle install
+    ```
+  </Step>
+
+  <Step title="Run the generator">
+    Generate the impressions table migration and the initializer config file.
+
+    ```bash
+    rails g impressionist
+    ```
+
+    <Tip>
+      If you are using Mongoid, pass the `--orm` flag instead:
+
+      ```bash
+      rails g impressionist --orm mongoid
+      ```
+
+      This creates `config/initializers/impression.rb`. Open that file and set `config.orm = :mongoid` inside the `Impressionist.setup` block:
+
+      ```ruby config/initializers/impression.rb
+      Impressionist.setup do |config|
+        # Define ORM. Could be :active_record (default), :mongo_mapper or :mongoid
+        config.orm = :mongoid
+      end
+      ```
+    </Tip>
+  </Step>
+
+  <Step title="Run the migration">
+    ```bash
+    rake db:migrate
+    ```
+
+    This creates the `impressions` table with the following columns.
+  </Step>
+</Steps>
+
+## Migration fields
+
+The generated migration creates the `impressions` table with these columns:
+
+| Column | Type | Description |
+|--------|------|-------------|
+| `impressionable_type` | string | The model class name (e.g. `"Widget"`) |
+| `impressionable_id` | integer | The model instance ID |
+| `user_id` | integer | Automatically set to `current_user.id` when a `current_user` helper is present |
+| `controller_name` | string | The name of the controller that handled the request |
+| `action_name` | string | The name of the action that handled the request |
+| `view_name` | string | Reserved for individual view tracking (not yet implemented) |
+| `request_hash` | string | A unique ID per request, useful for grouping multiple impressions from one request |
+| `session_hash` | string | The Rails session identifier |
+| `ip_address` | string | The client IP address from `request.remote_ip` |
+| `params` | text | Filtered request params (action name, controller name, and resource ID are excluded) |
+| `referrer` | text | The HTTP referrer from `request.referer` |
+| `message` | text | An optional custom message you can attach to any impression |
+| `created_at` | datetime | Timestamp |
+| `updated_at` | datetime | Timestamp |
+
+The migration also adds several composite indexes to support efficient querying by impressionable type/ID, controller/action, IP address, session hash, request hash, and params.

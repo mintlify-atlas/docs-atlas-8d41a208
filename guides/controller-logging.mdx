@@ -1,0 +1,85 @@
+---
+title: "Controller logging"
+description: "Log page impressions automatically at the controller level or manually per action."
+---
+
+Impressionist can log an impression for every action in a controller automatically, or you can restrict it to specific actions and log manually when you need more control.
+
+## Log all actions
+
+Call `impressionist` as a class method at the top of your controller to log an impression for every action:
+
+```ruby
+class WidgetsController < ApplicationController
+  impressionist
+end
+```
+
+This installs a `before_action` that records an impression before each controller action runs.
+
+## Specify actions
+
+Pass an `:actions` option to limit logging to specific actions:
+
+```ruby
+class WidgetsController < ApplicationController
+  impressionist :actions => [:show, :index]
+end
+```
+
+Only the listed actions will trigger an impression. All other actions in the controller are unaffected.
+
+## Log manually per action
+
+Use the `impressionist` instance method inside a controller action to attach an impression to a specific model instance. The second argument (a message string) is optional:
+
+```ruby
+def show
+  @widget = Widget.find(params[:id])
+  impressionist(@widget, "pageview")
+end
+```
+
+You can omit the message:
+
+```ruby
+def show
+  @widget = Widget.find(params[:id])
+  impressionist(@widget)
+end
+```
+
+<Warning>
+If you use both the controller-level `impressionist` class method and the action-level `impressionist(@widget)` call in the same action, **two impressions are recorded** for that request. They share the same `request_hash`, but they are two separate rows in the impressions table. Remove the class-level call or scope it with `:actions` to avoid double-counting.
+</Warning>
+
+## Conditional logging
+
+Use `:if` and `:unless` to log impressions only when a condition is met. Both options accept a symbol (a controller method name) or a callable (a lambda or proc):
+
+```ruby
+class WidgetsController < ApplicationController
+  # Only log when the `should_track?` method returns true
+  impressionist :if => :should_track?
+
+  # Never log for admin users
+  impressionist :unless => :admin?
+
+  private
+
+  def should_track?
+    # your custom logic
+    params[:preview].blank?
+  end
+
+  def admin?
+    current_user&.admin?
+  end
+end
+```
+
+`:if` and `:unless` can be combined with `:actions` and `:unique` in the same call.
+
+## User tracking
+
+Impressionist automatically records the authenticated user. If your application exposes a `current_user` helper or sets `@current_user` in a `before_action`, the `user_id` field in the impressions table is written with `current_user.id` — no additional configuration required.

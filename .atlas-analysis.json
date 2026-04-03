@@ -1,0 +1,72 @@
+{
+  "projectType": "sdk-library",
+  "projectName": "Impressionist",
+  "projectDescription": "A lightweight Ruby on Rails gem that logs impressions (page views and custom events) per controller action or model instance, with support for unique filtering, counter caching, and bot detection.",
+  "theme": "luma",
+  "primaryColor": "#141414",
+  "lightColor": "#2cd9c7",
+  "darkColor": "#34949c",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "introduction",
+              "installation",
+              "quickstart"
+            ]
+          },
+          {
+            "group": "Guides",
+            "pages": [
+              "guides/controller-logging",
+              "guides/model-impressions",
+              "guides/unique-impressions",
+              "guides/counter-cache",
+              "guides/orm-support"
+            ]
+          },
+          {
+            "group": "Reference",
+            "pages": [
+              "reference/impression-fields",
+              "reference/impressionist-count",
+              "reference/configuration",
+              "reference/bot-detection"
+            ]
+          },
+          {
+            "group": "Upgrading",
+            "pages": [
+              "upgrading/upgrade-guide",
+              "upgrading/changelog"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Automatic controller-level impression logging with before_action hooks",
+    "Model-level impressions via `is_impressionable` mixin",
+    "Unique impression filtering by IP address, session hash, request hash, or params",
+    "Counter cache column support for fast impression counts",
+    "Automatic bot detection (1200+ known bots ignored)",
+    "Automatic user tracking via current_user integration",
+    "Support for ActiveRecord, Mongoid, and MongoMapper ORMs",
+    "Custom message attachment to impressions",
+    "Date range filtering for impression counts"
+  ],
+  "publicApiSurface": [
+    "impressionist (controller class method)",
+    "impressionist(impressionable, message, options) (controller instance method)",
+    "is_impressionable(options) (model class method)",
+    "impressionist_count(options) (model instance method)",
+    "Impressionist.setup { |config| } (initializer configuration)",
+    "rails g impressionist (generator)",
+    "rails g impressionist --orm mongoid (Mongoid generator)"
+  ]
+}

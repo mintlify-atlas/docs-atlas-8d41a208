@@ -1,97 +1,59 @@
 ---
-title: "Introduction"
-description: "Welcome to the new home for your documentation"
+title: "Impressionist"
+description: "A lightweight Rails gem that logs page views and impressions per controller action or model instance — with bot detection, unique filtering, and counter caching built in."
 ---
 
-## Setting up
+Impressionist gives your Rails application first-class impression tracking without relying on third-party analytics. Log page views, custom events, and model-level impressions directly into your database, then query them with familiar ActiveRecord methods.
 
-Get your documentation site up and running in minutes.
-
-<Card
-  title="Start here"
-  icon="rocket"
-  href="/quickstart"
-  horizontal
->
-  Follow our three step quickstart guide.
-</Card>
-
-## Make it yours
-
-Design a docs site that looks great and empowers your users.
-
-<Columns cols={2}>
-  <Card
-    title="Edit locally"
-    icon="pen-to-square"
-    href="/development"
-  >
-    Edit your docs locally and preview them in real time.
+<CardGroup cols={2}>
+  <Card title="Installation" icon="gem" href="/installation">
+    Add Impressionist to your Gemfile, run the generator, and migrate your database.
   </Card>
-  <Card
-    title="Customize your site"
-    icon="palette"
-    href="/essentials/settings"
-  >
-    Customize the design and colors of your site to match your brand.
+  <Card title="Quickstart" icon="rocket" href="/quickstart">
+    Start logging impressions in under five minutes with a working example.
   </Card>
-    <Card
-    title="Set up navigation"
-    icon="map"
-    href="/essentials/navigation"
-  >
-    Organize your docs to help users find what they need and succeed with your product.
+  <Card title="Controller logging" icon="server" href="/guides/controller-logging">
+    Automatically log impressions for every action or selected actions in a controller.
   </Card>
-  <Card
-    title="API documentation"
-    icon="terminal"
-    href="/api-reference/introduction"
-  >
-    Auto-generate API documentation from OpenAPI specifications.
+  <Card title="Model impressions" icon="database" href="/guides/model-impressions">
+    Attach impressions to ActiveRecord model instances and query counts.
   </Card>
-</Columns>
+</CardGroup>
 
-## Create beautiful pages
+## How it works
 
-Everything you need to create world-class documentation.
+Impressionist hooks into Rails controllers via a `before_action` and writes a row to the `impressions` table for each tracked request. Each row captures the controller, action, requesting user, IP address, session, and an optional custom message.
 
-<Columns cols={2}>
-  <Card
-    title="Write with MDX"
-    icon="pen-fancy"
-    href="/essentials/markdown"
-  >
-    Use MDX to style your docs pages.
-  </Card>
-  <Card
-    title="Code samples"
-    icon="code"
-    href="/essentials/code"
-  >
-    Add sample code to demonstrate how to use your product.
-  </Card>
-  <Card
-    title="Images"
-    icon="image"
-    href="/essentials/images"
-  >
-    Display images and other media.
-  </Card>
-  <Card
-    title="Reusable snippets"
-    icon="recycle"
-    href="/essentials/reusable-snippets"
-  >
-    Write once and reuse across your docs.
-  </Card>
-</Columns>
+You can also attach impressions directly to model instances — for example, tracking how many times a `Widget` or `Article` has been viewed, then querying `@widget.impressionist_count` anywhere in your application.
 
-## Need inspiration?
+<Steps>
+  <Step title="Add the gem">
+    Add `gem 'impressionist'` to your Gemfile and run `bundle install`.
+  </Step>
+  <Step title="Generate the migration">
+    Run `rails g impressionist` then `rake db:migrate` to create the `impressions` table.
+  </Step>
+  <Step title="Log impressions">
+    Call `impressionist` in your controller or add `is_impressionable` to your model.
+  </Step>
+  <Step title="Query your data">
+    Use `@model.impressionist_count` with optional date range and filter options.
+  </Step>
+</Steps>
 
-<Card
-  title="See complete examples"
-  icon="stars"
-  href="https://mintlify.com/customers"
->
-  Browse our showcase of exceptional documentation sites.
-</Card>
+## Key features
+
+<CardGroup cols={2}>
+  <Card title="Bot detection" icon="robot" href="/reference/bot-detection">
+    Over 1,200 known bots are automatically ignored so your counts stay clean.
+  </Card>
+  <Card title="Unique filtering" icon="filter" href="/guides/unique-impressions">
+    Filter by IP address, session hash, request hash, or params to count unique views.
+  </Card>
+  <Card title="Counter cache" icon="bolt" href="/guides/counter-cache">
+    Keep a cached count column on your model updated automatically.
+  </Card>
+  <Card title="ORM support" icon="layer-group" href="/guides/orm-support">
+    Works with ActiveRecord, Mongoid, and MongoMapper out of the box.
+  </Card>
+</CardGroup>

@@ -1,0 +1,143 @@
+---
+title: "Upgrade guide"
+description: "Step-by-step instructions for upgrading Impressionist across major versions."
+---
+
+<Note>
+  Use gem version `~> 1.6.1` for Rails 5 or below. Rails 6 and above can use the latest release.
+</Note>
+
+## v1.5.1 → v1.5.2
+
+<Warning>
+  Version 1.5.2 adds a new `params` column to the `impressions` table. You must run the migration steps below **before** upgrading the gem, or your application will error on boot.
+</Warning>
+
+<Steps>
+  <Step title="Add the params column">
+    Add the following to a new migration file and run it:
+
+    ```ruby
+    add_column :impressions, :params, :text
+    ```
+  </Step>
+
+  <Step title="Add the params index">
+    ```ruby
+    add_index :impressions, [:impressionable_type, :impressionable_id, :params], :name => "poly_params_request_index", :unique => false
+    ```
+  </Step>
+
+  <Step title="Update the gem">
+    Update your `Gemfile` to the new version and run Bundler:
+
+    ```bash
+    bundle update impressionist
+    ```
+  </Step>
+</Steps>
+
+A migration file for this upgrade is also included in the gem at `upgrade_migrations/version_1_5_2.rb`:
+
+```ruby upgrade_migrations/version_1_5_2.rb
+class Version152UpdateImpressionsTable < ActiveRecord::Migration[4.2]
+  def self.up
+    add_column :impressions, :params, :text
+
+    add_index :impressions, [:impressionable_type, :impressionable_id, :params], :name => "poly_params_request_index", :unique => false
+  end
+
+  def self.down
+    remove_index :impressions, [:impressionable_type, :impressionable_id, :params], :name => "poly_params_request_index"
+    remove_column :impressions, :params
+  end
+end
+```
+
+## Older upgrade paths
+
+<AccordionGroup>
+  <Accordion title="v0.3.0 → v0.4.0">
+    <Warning>
+      Version 0.4.0 adds a `referrer` column. If you are upgrading from 0.2.5 or below, you must run **both** the v0.3.0 and v0.4.0 upgrade migrations.
+    </Warning>
+
+    <Steps>
+      <Step title="Add the referrer column">
+        ```ruby upgrade_migrations/version_0_4_0.rb
+        class Version04UpdateImpressionsTable < ActiveRecord::Migration[4.2]
+          def self.up
+            add_column :impressions, :referrer, :string
+          end
+
+          def self.down
+            remove_column :impressions, :referrer
+          end
+        end
+        ```
+
+        Copy this migration into your app's `db/migrate/` directory and run:
+
+        ```bash
+        rake db:migrate
+        ```
+      </Step>
+
+      <Step title="Update the gem">
+        ```bash
+        bundle update impressionist
+        ```
+      </Step>
+    </Steps>
+  </Accordion>
+
+  <Accordion title="v0.2.5 → v0.3.0">
+    <Warning>
+      Version 0.3.0 adds a `session_hash` column and reorganises several indexes. The old `poly_index` and `controlleraction_index` indexes are removed and replaced with per-filter composite indexes.
+    </Warning>
+
+    <Steps>
+      <Step title="Run the v0.3.0 upgrade migration">
+        ```ruby upgrade_migrations/version_0_3_0.rb
+        class CreateImpressionsTable < ActiveRecord::Migration[4.2]
+          def self.up
+            add_column :impressions, :session_hash, :string
+            remove_index :impressions, :name => :poly_index
+            remove_index :impressions, :name => :controlleraction_index
+            add_index :impressions, [:impressionable_type, :impressionable_id, :request_hash], :name => "poly_request_index", :unique => false
+            add_index :impressions, [:impressionable_type, :impressionable_id, :ip_address], :name => "poly_ip_index", :unique => false
+            add_index :impressions, [:impressionable_type, :impressionable_id, :session_hash], :name => "poly_session_index", :unique => false
+            add_index :impressions, [:controller_name,:action_name,:request_hash], :name => "controlleraction_request_index", :unique => false
+            add_index :impressions, [:controller_name,:action_name,:ip_address], :name => "controlleraction_ip_index", :unique => false
+            add_index :impressions, [:controller_name,:action_name,:session_hash], :name => "controlleraction_session_index", :unique => false
+          end
+
+          def self.down
+            remove_column :impressions, :session_hash
+            remove_index :impressions, :name => :poly_request_index
+            remove_index :impressions, :name => :poly_ip_index
+            remove_index :impressions, :name => :poly_session_index
+            remove_index :impressions, :name => :controlleraction_request_index
+            remove_index :impressions, :name => :controlleraction_ip_index
+            remove_index :impressions, :name => :controlleraction_session_index
+            add_index :impressions, [:impressionable_type, :impressionable_id, :request_hash, :ip_address], :name => "poly_index", :unique => false
+            add_index :impressions, [:controller_name,:action_name,:request_hash,:ip_address], :name => "controlleraction_index", :unique => false
+          end
+        end
+        ```
+
+        Copy this migration into your app's `db/migrate/` directory and run:
+
+        ```bash
+        rake db:migrate
+        ```
+      </Step>
+
+      <Step title="Update the gem">
+        ```bash
+        bundle update impressionist
+        ```
+      </Step>
+    </Steps>
+  </Accordion>
+</AccordionGroup>

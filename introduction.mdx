@@ -1,0 +1,57 @@
+---
+title: "Introduction"
+description: "Impressionist is a lightweight Ruby gem that logs page impressions, model impressions, and custom events directly into your Rails application's database."
+---
+
+Impressionist gives your Rails app first-class impression tracking without relying on third-party analytics services. Log page views, model-level impressions, and custom events, then query them using familiar ActiveRecord methods — all within your own database.
+
+<CardGroup cols={2}>
+  <Card title="Controller logging" icon="server" href="/guides/controller-logging">
+    Automatically log impressions for every action or a subset of actions in any controller.
+  </Card>
+  <Card title="Model impressions" icon="database" href="/guides/model-impressions">
+    Attach impressions to any ActiveRecord model instance and query counts with `impressionist_count`.
+  </Card>
+  <Card title="Bot detection" icon="robot" href="/reference/bot-detection">
+    Over 1,200 known bots are automatically ignored so your impression counts stay accurate.
+  </Card>
+  <Card title="Unique filtering" icon="filter" href="/guides/unique-impressions">
+    Filter counts by IP address, session hash, request hash, or params to track unique views.
+  </Card>
+  <Card title="Counter cache" icon="bolt" href="/guides/counter-cache">
+    Keep a cached count column on your model updated automatically with each impression.
+  </Card>
+  <Card title="ORM support" icon="layer-group" href="/guides/orm-support">
+    Works with ActiveRecord, Mongoid, and MongoMapper out of the box.
+  </Card>
+</CardGroup>
+
+## What Impressionist logs
+
+Each impression row captures the request context automatically:
+
+- The controller and action name
+- The requesting user (`current_user.id`, if available)
+- The IP address, session hash, and a unique request hash
+- The HTTP referrer and filtered request params
+- An optional custom message you can attach per impression
+
+## Rails and ORM compatibility
+
+| Version | Rails support |
+|---------|--------------|
+| `impressionist` (latest) | Rails 6+ |
+| `impressionist ~> 1.6.1` | Rails 5 and below |
+
+Impressionist supports **ActiveRecord** (default), **Mongoid**, and **MongoMapper**. Pass `--orm mongoid` to the generator when using a MongoDB-backed ORM.
+
+## Get started
+
+<CardGroup cols={2}>
+  <Card title="Installation" icon="gem" href="/installation">
+    Add Impressionist to your Gemfile, run the generator, and migrate your database.
+  </Card>
+  <Card title="Quickstart" icon="rocket" href="/quickstart">
+    Start logging impressions in under five minutes with a working controller and model example.
+  </Card>
+</CardGroup>

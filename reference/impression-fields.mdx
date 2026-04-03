@@ -1,0 +1,86 @@
+---
+title: "Impression fields"
+description: "Every column in the impressions table and what Impressionist writes to each one."
+---
+
+When you run `rails g impressionist && rake db:migrate`, Impressionist creates an `impressions` table with the following columns. All values are populated automatically from the current request unless noted.
+
+<Note>
+`impressionable_type` and `impressionable_id` form a polymorphic association. Together they identify which ActiveRecord model instance the impression belongs to. Impressionist uses Rails' standard polymorphic `belongs_to :impressionable` relationship on the `Impression` model.
+</Note>
+
+## Polymorphic association fields
+
+<ResponseField name="impressionable_type" type="string">
+  The ActiveRecord model class name the impression is attached to. For example, `"Widget"` when an impression is recorded for a `Widget` instance. Populated automatically from the model passed to `impressionist(@widget)` or inferred from `params[:controller]` when using controller-level logging.
+</ResponseField>
+
+<ResponseField name="impressionable_id" type="integer">
+  The primary key of the model instance the impression is attached to. Populated automatically from the model's `id` or from `params[:id]` during controller-level logging.
+
+  <Warning>
+  If you use the [friendly_id](https://github.com/norman/friendly_id) gem, `params[:id]` is a URL slug (a string), not an integer. Log impressions explicitly with `impressionist(@widget)` in your controller action to avoid a type mismatch on this column.
+  </Warning>
+</ResponseField>
+
+## Request fields
+
+<ResponseField name="request_hash" type="string">
+  A unique SHA2 digest generated once per HTTP request via a global `before_action`. All impression rows created during the same request share this value. The default behavior of `impressionist_count` groups by this field to avoid double-counting within a single request.
+</ResponseField>
+
+<ResponseField name="session_hash" type="string">
+  The Rails session ID (`request.session_options[:id]`). Useful for counting unique visitors across requests without relying on IP addresses, though users who clear session data will appear as new visitors.
+</ResponseField>
+
+<ResponseField name="ip_address" type="string">
+  The client's IP address from `request.remote_ip`. Respects any IP-spoofing protection already configured in Rails.
+</ResponseField>
+
+<ResponseField name="referrer" type="text">
+  The referring URL from `request.referer`. Empty if the request had no `Referer` header.
+</ResponseField>
+
+<ResponseField name="params" type="text">
+  The request parameters, stored as a serialized hash using ActiveRecord's `store` method. The `:action`, `:controller`, and the resource `:id` parameters are excluded — only the remaining parameters are persisted. Because `store` is used, you can query this column with `impressionist_count(:filter => :params)` to count impressions with unique parameter combinations.
+</ResponseField>
+
+## Controller fields
+
+<ResponseField name="controller_name" type="string">
+  The name of the Rails controller that handled the request (for example, `"widgets"`). Populated from `controller_name` inside the request context.
+</ResponseField>
+
+<ResponseField name="action_name" type="string">
+  The name of the Rails action that handled the request (for example, `"show"`). Populated from `action_name` inside the request context.
+</ResponseField>
+
+<ResponseField name="view_name" type="string">
+  Reserved for individual view-level tracking. This field is not yet implemented and will be blank in all current versions of Impressionist.
+</ResponseField>
+
+## User field
+
+<ResponseField name="user_id" type="integer">
+  The ID of the currently authenticated user. Impressionist reads this from `current_user.id` if a `current_user` helper is present (set by Devise, before-filters, or a similar authentication mechanism). If no authenticated user is available, this column is `nil`.
+</ResponseField>
+
+## Custom field
+
+<ResponseField name="message" type="text">
+  An optional free-text field you can populate when calling `impressionist` directly. Use it to tag impressions with a label such as `"pageview"` or `"download"` and then filter by it with `impressionist_count(:message => "pageview")`.
+
+  ```ruby
+  impressionist(@widget, "pageview")
+  ```
+</ResponseField>
+
+## Timestamp fields
+
+<ResponseField name="created_at" type="datetime">
+  Set by Rails when the impression row is first inserted. Used by `impressionist_count` when filtering with `:start_date` or `:end_date`.
+</ResponseField>
+
+<ResponseField name="updated_at" type="datetime">
+  Set and updated by Rails automatically. Not used directly by Impressionist's counting logic.
+</ResponseField>

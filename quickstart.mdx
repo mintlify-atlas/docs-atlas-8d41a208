@@ -1,80 +1,112 @@
 ---
 title: "Quickstart"
-description: "Start building awesome documentation in minutes"
+description: "Log your first impressions in under five minutes with a working controller and model example."
 ---
 
-## Get started in three steps
+This guide assumes you have already completed [installation](/installation). By the end you will have a controller that logs impressions automatically and a model that exposes impression counts.
 
-Get your documentation site running locally and make your first customization.
+<Steps>
+  <Step title="Log impressions in a controller">
+    Call `impressionist` at the top of any controller to log an impression for every action.
 
-### Step 1: Set up your local environment
+    ```ruby app/controllers/widgets_controller.rb
+    class WidgetsController < ApplicationController
+      impressionist
+    end
+    ```
 
-<AccordionGroup>
-  <Accordion icon="copy" title="Clone your docs locally">
-    During the onboarding process, you created a GitHub repository with your docs content if you didn't already have one. You can find a link to this repository in your [dashboard](https://dashboard.mintlify.com).
-    
-    To clone the repository locally so that you can make and preview changes to your docs, follow the [Cloning a repository](https://docs.github.com/en/repositories/creating-and-managing-repositories/cloning-a-repository) guide in the GitHub docs.
-  </Accordion>
-  <Accordion icon="rectangle-terminal" title="Start the preview server">
-    1. Install the Mintlify CLI: `npm i -g mint`
-    2. Navigate to your docs directory and run: `mint dev`
-    3. Open `http://localhost:3000` to see your docs live!
-    
-    <Tip>Your preview updates automatically as you edit files.</Tip>
-  </Accordion>
-</AccordionGroup>
+    To track only specific actions, pass an `:actions` option:
 
-### Step 2: Deploy your changes
+    ```ruby app/controllers/widgets_controller.rb
+    class WidgetsController < ApplicationController
+      impressionist actions: [:show, :index]
+    end
+    ```
 
-<AccordionGroup>
-  <Accordion icon="github" title="Install our GitHub app">
-    Install the Mintlify GitHub app from your [dashboard](https://dashboard.mintlify.com/settings/organization/github-app).
-    
-    Our GitHub app automatically deploys your changes to your docs site, so you don't need to manage deployments yourself.
-</Accordion>
-<Accordion icon="palette" title="Update your site name and colors">
-    For a first change, let's update the name and colors of your docs site.
+    Impressionist hooks in as a `before_action` and writes one row to the `impressions` table per request. Bot traffic is ignored automatically.
+  </Step>
 
-    1. Open `docs.json` in your editor.
-    2. Change the `"name"` field to your project name.
-    3. Update the `"colors"` to match your brand.
-    4. Save and see your changes instantly at `http://localhost:3000`.
+  <Step title="Make a model impressionable">
+    Add `is_impressionable` to any ActiveRecord model to associate impressions with instances of that model.
 
-    <Tip>Try changing the primary color to see an immediate difference!</Tip>
-  </Accordion>
-</AccordionGroup>
+    ```ruby app/models/widget.rb
+    class Widget < ActiveRecord::Base
+      is_impressionable
+    end
+    ```
 
-### Step 3: Go live
+    Impressionist automatically records the model name and the instance ID (from `params[:id]`) when you are also using `impressionist` in the controller.
+  </Step>
 
-<Accordion icon="rocket" title="Publish your docs">
-  1. Commit and push your changes.
-  2. Your docs will update and be live in moments!
-</Accordion>
+  <Step title="Query impression counts">
+    Use `impressionist_count` on any model instance to retrieve the number of impressions.
+
+    ```ruby
+    # Unique impressions (grouped by request_hash — the default)
+    @widget.impressionist_count
+
+    # Filter by date range
+    @widget.impressionist_count(start_date: "2011-01-01", end_date: "2011-01-05")
+
+    # Filter unique by IP address
+    @widget.impressionist_count(filter: :ip_address)
+
+    # Filter unique by session
+    @widget.impressionist_count(filter: :session_hash)
+
+    # Total impressions (not deduplicated)
+    @widget.impressionist_count(filter: :all)
+    ```
+  </Step>
+</Steps>
+
+## Full example
+
+Here is a complete controller and model showing all three steps together.
+
+```ruby app/models/widget.rb
+class Widget < ActiveRecord::Base
+  is_impressionable
+end
+```
+
+```ruby app/controllers/widgets_controller.rb
+class WidgetsController < ApplicationController
+  impressionist actions: [:show]
+
+  def show
+    @widget = Widget.find(params[:id])
+  end
+end
+```
+
+```ruby app/views/widgets/show.html.erb
+<h1><%= @widget.name %></h1>
+<p>Viewed <%= @widget.impressionist_count %> times</p>
+```
+
+## Log impressions manually
+
+If you need more control — for example, when using `friendly_id` where `params[:id]` is a string slug rather than an integer — log the impression directly in the action instead of using the controller-level `impressionist` call.
+
+```ruby app/controllers/widgets_controller.rb
+def show
+  @widget = Widget.find(params[:id])
+  impressionist(@widget, "optional message")
+end
+```
+
+<Note>
+  If you use both the controller-level `impressionist` call and `impressionist(@widget)` in the same action, two impressions will be logged for that request. They will share the same `request_hash`.
+</Note>
 
 ## Next steps
 
-Now that you have your docs running, explore these key features:
-
 <CardGroup cols={2}>
-
-<Card title="Write Content" icon="pen-to-square" href="/essentials/markdown">
-  Learn MDX syntax and start writing your documentation.
-</Card>
-
-<Card title="Customize style" icon="palette" href="/essentials/settings">
-  Make your docs match your brand perfectly.
-</Card>
-
-<Card title="Add code examples" icon="square-code" href="/essentials/code">
-  Include syntax-highlighted code blocks.
-</Card>
-
-<Card title="API documentation" icon="code" href="/api-reference/introduction">
-  Auto-generate API docs from OpenAPI specs.
-</Card>
-
+  <Card title="Unique impressions" icon="filter" href="/guides/unique-impressions">
+    Record only unique impressions by session, IP, or custom columns.
+  </Card>
+  <Card title="Counter cache" icon="bolt" href="/guides/counter-cache">
+    Keep a fast cached count column on your model updated automatically.
+  </Card>
 </CardGroup>
-
-<Note>
-  **Need help?** See our [full documentation](https://mintlify.com/docs) or join our [community](https://mintlify.com/community).
-</Note>

@@ -1,0 +1,90 @@
+---
+title: "Counter cache"
+description: "Keep a pre-computed impression count column on your model, updated automatically after each impression is saved."
+---
+
+A counter cache stores the impression count directly on the model's table so you can read it without running an aggregation query every time. Impressionist updates the column automatically via an `after_save` callback on the `Impression` model.
+
+## Basic setup
+
+Pass `:counter_cache => true` to `is_impressionable`:
+
+```ruby
+class Widget < ActiveRecord::Base
+  is_impressionable :counter_cache => true
+end
+```
+
+This increments the `impressions_count` column on the `widgets` table after each impression is saved.
+
+## Custom column name
+
+Specify any column name with `:column_name`:
+
+```ruby
+class Widget < ActiveRecord::Base
+  is_impressionable :counter_cache => true, :column_name => :my_column_name
+end
+```
+
+## Unique counting
+
+By default the counter reflects the raw total. Add `:unique` to count only distinct impressions.
+
+<ParamField path="unique" type="boolean | symbol">
+  Controls de-duplication when updating the counter.
+
+  | Value | Behavior |
+  |---|---|
+  | `true` | Count unique impressions by `:ip_address` (default) |
+  | `:request_hash` | Count unique impressions by request hash |
+  | `:all` | Count every impression row, no de-duplication |
+  | Any impression column | Count impressions unique by that column |
+</ParamField>
+
+```ruby
+# Unique by IP address (`:unique => true` defaults to :ip_address)
+is_impressionable :counter_cache => true, :column_name => :my_column_name, :unique => true
+
+# Unique by request hash
+is_impressionable :counter_cache => true, :column_name => :my_column_name, :unique => :request_hash
+
+# Total — no de-duplication
+is_impressionable :counter_cache => true, :column_name => :my_column_name, :unique => :all
+```
+
+<Note>
+`:unique => true` is shorthand for `:unique => :ip_address`. If you need a different uniqueness strategy, pass the column name explicitly.
+</Note>
+
+## Adding the column
+
+You need to add the counter column to your model's table manually. There are two approaches:
+
+<Steps>
+  <Step title="Inline migration definition">
+    Add the column directly in a migration:
+
+    ```ruby
+    t.integer :impressions_count, :default => 0
+    # or, with a custom name:
+    t.integer :my_column_name, :default => 0
+    ```
+
+    Always set `:default => 0` so the column starts at zero for existing rows.
+  </Step>
+  <Step title="Rails migration generator">
+    Generate a standalone migration using the Rails generator:
+
+    ```bash
+    rails g migration AddImpressionsCountToWidgets impressions_count:int
+    ```
+
+    Then open the generated migration and add `, :default => 0` to the column definition before running it.
+  </Step>
+  <Step title="Run the migration">
+    ```bash
+    rake db:migrate
+    ```
+  </Step>
+</Steps>

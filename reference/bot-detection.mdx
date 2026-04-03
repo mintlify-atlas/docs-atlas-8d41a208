@@ -1,0 +1,39 @@
+---
+title: "Bot detection"
+description: "Impressionist automatically skips known bots so they never appear in your impression data."
+---
+
+Impressionist filters out known bots before writing any impression row. No configuration is required — bot filtering is active by default.
+
+## How it works
+
+Before logging an impression, Impressionist checks the incoming `User-Agent` string against two lists:
+
+- **Wildcard patterns** — substrings that match large families of crawlers: `bot`, `yahoo`, `slurp`, `google`, `msn`, `crawler`.
+- **Exact match list** — over 1,200 specific User-Agent strings catalogued from [http://www.user-agents.org/allagents.xml](http://www.user-agents.org/allagents.xml).
+
+If the User-Agent matches either check, the request is ignored at the controller level and no row is written to the `impressions` table.
+
+```ruby
+# From app/models/impressionist/bots.rb
+WILD_CARDS = ["bot", "yahoo", "slurp", "google", "msn", "crawler"]
+
+def self.bot?(user_agent = nil)
+  return false if user_agent.nil?
+  WILD_CARDS.any? { |wc| user_agent.downcase.include?(wc) } || LIST.include?(user_agent)
+end
+```
+
+A `nil` User-Agent is treated as a non-bot and is allowed through.
+
+<Note>
+The bot list is static and was last updated in February 2011. It contains 1,200+ known bots sourced from [http://www.user-agents.org/allagents.xml](http://www.user-agents.org/allagents.xml) at that time. Bots that have emerged since then are not included.
+</Note>
+
+## What is not covered
+
+The wildcard patterns cover most major crawlers, but any bot whose User-Agent does not contain one of the six wildcard substrings and is not in the exact-match list will not be filtered.
+
+<Tip>
+To spot newer or unknown bots, query the `impressions` table directly for suspicious patterns — for example, an unusually high number of impressions from a single IP address or session in a short time window, or impressions with a `user_id` of `nil` combined with a high request rate.
+</Tip>

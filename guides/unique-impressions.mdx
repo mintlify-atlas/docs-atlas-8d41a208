@@ -1,0 +1,66 @@
+---
+title: "Unique impressions"
+description: "Prevent duplicate impression rows from being written to the database by specifying uniqueness conditions."
+---
+
+By default, Impressionist records an impression every time an action is triggered. Uniqueness constraints let you skip writing a new impression row when an equivalent row already exists — keeping your impressions table lean and your counts meaningful.
+
+<Note>
+"Unique" in Impressionist means **no duplicate rows are created**. When a uniqueness condition is matched, the impression is not written at all. This is different from querying unique counts after the fact with `impressionist_count`.
+</Note>
+
+## Controller-level uniqueness
+
+Pass a `:unique` option to the class-level `impressionist` call. The value is an array of column names. Impressionist checks whether a row already exists matching all the specified fields before inserting a new one.
+
+<Tabs>
+  <Tab title="By type, ID, and session">
+    Only record an impression when the combination of impressionable type, impressionable ID, and session is unique. This is the most common strategy for preventing a user from inflating counts across page reloads.
+
+    ```ruby
+    class WidgetsController < ApplicationController
+      impressionist :unique => [:impressionable_type, :impressionable_id, :session_hash]
+    end
+    ```
+  </Tab>
+  <Tab title="By controller, action, and session">
+    Only record once per controller/action pair per session. Useful when you want to count unique visits to a page regardless of which model is displayed.
+
+    ```ruby
+    class WidgetsController < ApplicationController
+      impressionist :unique => [:controller_name, :action_name, :session_hash]
+    end
+    ```
+  </Tab>
+  <Tab title="By session only">
+    One impression per session across the entire controller, regardless of which action or resource was visited.
+
+    ```ruby
+    class WidgetsController < ApplicationController
+      impressionist :unique => [:session_hash]
+    end
+    ```
+  </Tab>
+  <Tab title="By params">
+    One impression per unique set of request params. Useful when params meaningfully distinguish requests (for example, search queries).
+
+    ```ruby
+    class WidgetsController < ApplicationController
+      impressionist :unique => [:params]
+    end
+    ```
+  </Tab>
+</Tabs>
+
+## Per-call uniqueness
+
+Apply uniqueness to a specific `impressionist` call inside an action. The `:unique` option accepts the same array of column names:
+
+```ruby
+def show
+  @widget = Widget.find(params[:id])
+  impressionist(@widget, "some message", :unique => [:session_hash])
+end
+```
+
+This only skips duplicate insertion for that specific call, leaving other impressionist calls in the same controller unaffected.

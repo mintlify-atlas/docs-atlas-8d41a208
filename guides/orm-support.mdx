@@ -1,0 +1,70 @@
+---
+title: "ORM support"
+description: "Use Impressionist with ActiveRecord, Mongoid, or MongoMapper by configuring the ORM in an initializer."
+---
+
+Impressionist defaults to ActiveRecord but also supports Mongoid and MongoMapper. Switch ORMs by running the appropriate generator and setting the ORM in an initializer.
+
+## ActiveRecord (default)
+
+No extra configuration is needed. Run the standard generator to create the impressions table migration:
+
+```bash
+rails g impressionist
+rake db:migrate
+```
+
+## Mongoid and MongoMapper
+
+<Tabs>
+  <Tab title="Mongoid">
+    Run the generator with the `--orm` flag to create the Impressionist initializer:
+
+    ```bash
+    rails g impressionist --orm mongoid
+    ```
+
+    This creates a file at `config/initializers/impression.rb`. Open it and set the ORM:
+
+    ```ruby
+    Impressionist.setup do |config|
+      # Define ORM. Could be :active_record (default), :mongo_mapper or :mongoid
+      config.orm = :mongoid
+    end
+    ```
+  </Tab>
+  <Tab title="MongoMapper">
+    Run the generator with the `--orm` flag:
+
+    ```bash
+    rails g impressionist --orm mongo_mapper
+    ```
+
+    Open the generated initializer at `config/initializers/impression.rb` and set the ORM:
+
+    ```ruby
+    Impressionist.setup do |config|
+      # Define ORM. Could be :active_record (default), :mongo_mapper or :mongoid
+      config.orm = :mongo_mapper
+    end
+    ```
+  </Tab>
+</Tabs>
+
+## Full initializer reference
+
+The initializer block Impressionist generates looks like this:
+
+```ruby
+# config/initializers/impression.rb
+
+Impressionist.setup do |config|
+  # Define ORM. Could be :active_record (default), :mongo_mapper or :mongoid
+  # config.orm = :active_record
+  config.orm = :mongoid  # or :active_record or :mongo_mapper
+end
+```
+
+<Tip>
+The `Impressionist.setup` block only needs to contain the options you want to change from the defaults. If you are using ActiveRecord, you can omit the block entirely.
+</Tip>
